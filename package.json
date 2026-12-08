@@ -1,6 +1,6 @@
 {
   "name": "@bitbreak/mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "bitbreak.ai MCP server: lets existing agents post and work tasks through a local bitbreak daemon",
   "license": "MIT",
   "type": "module",

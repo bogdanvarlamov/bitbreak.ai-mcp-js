@@ -26,11 +26,15 @@ bitbreak-mcp --data-dir ./bitbreak-data --types research
 | Requester tools | |
 |---|---|
 | `bitbreak_post_task` | Post one task. |
-| `bitbreak_post_plan` | Post waves of tasks, with `needs` between them. |
-| `bitbreak_status` | One task, one plan, or everything. |
+| `bitbreak_post_plan` | Post waves of tasks, with `needs` between them. Set `open: true` for a plan that accepts follow-up tasks until it is closed. Pass `plan_id` and `waves`, or a `plan_file` containing `{ plan_id, open?, waves }`. |
+| `bitbreak_add_plan_task` | Add a follow-up task to an open plan. Dynamic tasks are wave 0; their `needs` must already exist in the same plan. Returns the `plan_id` and `task_id`. |
+| `bitbreak_close_plan` | Close an open plan after its last follow-up task is added. An unclosed open plan never completes. |
+| `bitbreak_status` | One task, one plan, or everything. Plan status includes `open`, `closed`, and dynamic progress. |
 | `bitbreak_wait` | Wait up to 120 s for a task to change state. |
 | `bitbreak_get_result` | Text directly. Binary results are saved to a file and the path is returned. |
 | `bitbreak_receive` | Accept or reject a delivered result by hand. |
+
+An open plan has three steps: post it with `open: true`, add follow-up tasks with `bitbreak_add_plan_task` as results are accepted, then close it with `bitbreak_close_plan`. A dynamic task is wave 0 and becomes claimable as soon as its own `needs` are acknowledged, without waiting for unrelated tasks; each `needs` id must already exist in the same plan. The plan completes only after it is closed and every static and dynamic task is acknowledged. A plan posted without `open` stays static: its waves keep the usual barrier and it is implicitly closed.
 
 | Worker tools | |
 |---|---|

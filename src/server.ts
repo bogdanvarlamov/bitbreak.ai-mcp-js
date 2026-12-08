@@ -115,18 +115,103 @@ export function createMcpServer(opts: McpOptions) {
     {
       title: 'Post a plan',
       description:
-        'Post a plan: waves of tasks. Tasks in a wave run in parallel; the next wave starts when the whole wave is accepted. A task may list "needs" (task ids from earlier waves) to receive their results.',
+        'Post a plan: waves of tasks. Tasks in a wave run in parallel; the next wave starts when the whole wave is accepted. A task may list "needs" to receive the accepted results of earlier tasks. Set open:true to create an open plan: add follow-up tasks later with bitbreak_add_plan_task (each dynamic task is wave 0, and its needs must already exist in the same plan), then close it with bitbreak_close_plan. An unclosed open plan never completes. Pass plan_id and waves, or plan_file containing { plan_id, open?, waves }.',
       inputSchema: {
-        plan_id: z.string(),
+        plan_id: z.string().optional().describe('Required unless plan_file is given.'),
         waves: z
           .array(z.array(z.any()))
+          .optional()
           .describe('Each wave is an array of tasks: { task_id, worker_type?, instructions?, payload, needs? }.'),
+        open: z
+          .boolean()
+          .optional()
+          .describe(
+            'True creates an open plan that accepts dynamic tasks until it is closed. Omit or false for a static plan.',
+          ),
+        plan_file: z
+          .string()
+          .optional()
+          .describe(
+            'Path to a JSON file containing { plan_id, waves }. Use this for large plans instead of inlining them.',
+          ),
         group,
       },
     },
     async (a) => {
       try {
-        return json(await client.postPlan({ plan_id: a.plan_id, waves: a.waves }, a.group));
+        let plan: { plan_id?: unknown; waves?: unknown; open?: unknown };
+        if (a.plan_file) {
+          if (a.plan_id !== undefined || a.waves !== undefined || a.open !== undefined)
+            throw new Error('give either plan_file or plan_id/waves, not both');
+          const file = path.resolve(a.plan_file);
+          plan = JSON.parse(fs.readFileSync(file, 'utf8'));
+        } else {
+          if (!a.plan_id || !a.waves) throw new Error('give plan_file or both plan_id and waves');
+          plan = { plan_id: a.plan_id, waves: a.waves, ...(a.open !== undefined ? { open: a.open } : {}) };
+        }
+        if (typeof plan?.plan_id !== 'string' || !plan.plan_id || !Array.isArray(plan?.waves))
+          throw new Error('plan must contain a non-empty plan_id string and a waves array');
+        const posted: { plan_id: string; waves: unknown; open?: boolean } = {
+          plan_id: plan.plan_id,
+          waves: plan.waves,
+        };
+        if (plan.open !== undefined) {
+          if (typeof plan.open !== 'boolean') throw new Error('plan "open" must be a boolean');
+          posted.open = plan.open;
+        }
+        return json(await client.postPlan(posted, a.group));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'bitbreak_close_plan',
+    {
+      title: 'Close an open plan',
+      description:
+        'Close an open plan after all of its dynamic tasks have been added. Closing records the final task set and lets the plan complete once every static and dynamic task is acknowledged. Returns the plan id with closed: true.',
+      inputSchema: {
+        plan_id: z.string().describe('The open plan to close.'),
+        group,
+      },
+    },
+    async (a) => {
+      try {
+        return json(await client.closePlan(a.plan_id, { group: a.group }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'bitbreak_add_plan_task',
+    {
+      title: 'Add a task to an open plan',
+      description:
+        'Add one dynamic task to an open plan, for example a follow-up that depends on an accepted result. ' +
+        'The plan must exist, be open, and not be closed. needs may name only tasks that already exist in the same plan, ' +
+        'and the task becomes claimable as soon as its needs are accepted. Close the plan with bitbreak_close_plan after the last addition.',
+      inputSchema: {
+        plan_id: z.string().describe('Id of the open plan to add the task to.'),
+        task_id: z.string().describe('Unique id for the task in this group.'),
+        worker_type: z.string().optional().describe('Which kind of worker should do it. Defaults to "generic".'),
+        instructions: z.string().optional().describe('What the worker should do.'),
+        payload: z.any().optional().describe('Data for the task (any JSON).'),
+        needs: z
+          .array(z.string())
+          .optional()
+          .describe('Task ids in this same plan whose accepted results this task needs.'),
+        max_attempts: z.number().int().min(1).optional().describe('Retry limit for the task.'),
+        group,
+      },
+    },
+    async (a) => {
+      try {
+        const { group: g, plan_id, ...task } = a;
+        return json(await client.addPlanTask(plan_id, { ...task, payload: task.payload ?? {} }, g));
       } catch (e) {
         return fail(e);
       }
@@ -138,7 +223,7 @@ export function createMcpServer(opts: McpOptions) {
     {
       title: 'Task or plan status',
       description:
-        'Status of one task (task_id), one plan (plan_id), or everything in the group when neither is given.',
+        'Status of one task (task_id), one plan (plan_id), or everything in the group when neither is given. Plan status includes open, closed, and dynamic progress; an open plan completes only after it is closed and all static and dynamic tasks are acknowledged.',
       inputSchema: { task_id: z.string().optional(), plan_id: z.string().optional(), group },
     },
     async (a) => {
