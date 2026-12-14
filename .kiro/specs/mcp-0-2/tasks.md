@@ -9,11 +9,11 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
 - [x] 1. Prepare the 0.2.0 package
   - [x] 1.1 Set the version to 0.2.0, depend on `@bitbreak/daemon` `^0.2.0` (a local build until it is published), and remove the 0.1 tools and their tests. _Requirements: 8.1_
 
-- [ ] 2. Connection and guidance
-  - [ ] 2.1 Find the daemon from `--data-dir`, check its version line, and fail with a message that says what to start or upgrade. _Requirements: 1.1, 1.2_
-  - [ ] 2.2 Open one daemon session per connection, ping it every third of its time to live, and end it when stdio closes. _Requirements: 1.3, 1.4_
-  - [ ] 2.3 Read `--types` and `--files-dir`, creating the files dir when it is missing. _Requirements: 1.5_
-  - [ ] 2.4 Build the server instructions from the ontology's member card and the start steps, and offer the ontology and the charter in force as resources. _Requirements: 2.1, 2.2_
+- [x] 2. Connection and guidance
+  - [x] 2.1 Find the daemon from `--data-dir`, check its version line, and fail with a message that says what to start or upgrade. _Requirements: 1.1, 1.2_
+  - [x] 2.2 Open one daemon session per connection, ping it every third of its time to live, and end it when stdio closes. _Requirements: 1.3, 1.4_
+  - [x] 2.3 Read `--types` and `--files-dir`, creating the files dir when it is missing. _Requirements: 1.5_
+  - [x] 2.4 Build the server instructions from the ontology's member card and the start steps, and offer the ontology and the charter in force as resources. _Requirements: 2.1, 2.2_
 
 - [ ] 3. Tools
   - [ ] 3.1 Implement the reading tools: `bitbreak_colony`, `bitbreak_document`, `bitbreak_needs`, `bitbreak_tasks`, `bitbreak_claimable`, `bitbreak_plans`, `bitbreak_result` (text, or a saved file's path) and `bitbreak_wait` (at most 120 s). _Requirements: 3.1, 3.2, 3.3_
