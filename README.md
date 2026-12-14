@@ -65,3 +65,16 @@ npm run lint
 ```
 
 Node.js 24 or later. MIT licensed.
+
+The server depends on any 0.2.x release of `@bitbreak/daemon`. Until daemon 0.2.0 is on npm, `package.json` points at a local build of it, `vendor/bitbreak-daemon-0.2.0.tgz`, packed from the `bitbreak-daemon-js` repository on its `v0.2.0` branch. The daemon depends on a local SDK build in the same way, so `vendor/bitbreak-sdk-0.2.0.tgz` is a copy of the daemon's own `vendor/bitbreak-sdk-0.2.0.tgz`: `overrides` in `package.json` points the daemon's SDK dependency at it, and the tests use it as a dev dependency. To use newer builds, with `bitbreak-daemon-js` checked out next to this repository:
+
+```bash
+cd ../bitbreak-daemon-js
+npm pack --pack-destination ../bitbreak-mcp-js/vendor
+cp vendor/bitbreak-sdk-0.2.0.tgz ../bitbreak-mcp-js/vendor/
+cd ../bitbreak-mcp-js
+npm install ./vendor/bitbreak-daemon-0.2.0.tgz
+npm install --save-dev ./vendor/bitbreak-sdk-0.2.0.tgz
+```
+
+Installing the tarballs by their paths records their new integrity in `package-lock.json`. Once the daemon and the SDK are published, the dependencies become `"@bitbreak/daemon": "^0.2.0"` and `"@bitbreak/sdk": "^0.2.0"` again, the override goes, and so does `vendor/`.

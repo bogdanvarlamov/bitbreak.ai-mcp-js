@@ -3,15 +3,14 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { DaemonClient, isMainModule } from '@bitbreak/daemon';
+import { DaemonClient, isMainModule, resolveDataDir } from '@bitbreak/daemon';
 import { createMcpServer } from './server.js';
 
 const HELP = `bitbreak-mcp [--data-dir <dir>] [--types a,b] [--files-dir <dir>]
 
 Runs an MCP server on stdio for the bitbreak daemon that uses <dir> (default: BITBREAK_DATA_DIR or
 ./bitbreak-data). The daemon must already be running. --types sets the worker types used when a
-worker tool is called without them. Binary results are written to --files-dir
-(default: <data dir>/mcp-files).`;
+tool call names none. Files for the agent go to --files-dir (default: <data dir>/mcp-files).`;
 
 export async function main(argv = process.argv.slice(2)) {
   const { values } = parseArgs({
@@ -27,11 +26,10 @@ export async function main(argv = process.argv.slice(2)) {
     console.error(HELP);
     return;
   }
-  const dataDir = path.resolve(values['data-dir'] || process.env.BITBREAK_DATA_DIR || './bitbreak-data');
-  let client: DaemonClient;
+  const dataDir = resolveDataDir(values['data-dir']);
+  const client = new DaemonClient({ dataDir });
   try {
-    client = new DaemonClient({ dataDir });
-    await client.request('GET', 'health');
+    await client.connect();
   } catch (e: any) {
     // stdout is the MCP channel, so diagnostics go to stderr.
     console.error(`bitbreak-mcp: ${e.message}`);
@@ -40,7 +38,7 @@ export async function main(argv = process.argv.slice(2)) {
   const mcp = createMcpServer({
     client,
     filesDir: path.resolve(values['files-dir'] || path.join(dataDir, 'mcp-files')),
-    defaultTypes: (values.types || process.env.BITBREAK_MCP_TYPES || '')
+    defaultTypes: (values.types || '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),

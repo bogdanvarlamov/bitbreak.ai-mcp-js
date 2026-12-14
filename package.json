@@ -1,7 +1,7 @@
 {
   "name": "@bitbreak/mcp",
-  "version": "0.1.0",
-  "description": "bitbreak.ai MCP server: lets existing agents post and work tasks through a local bitbreak daemon",
+  "version": "0.2.0",
+  "description": "bitbreak.ai MCP server: lets an AI agent act as a member of a colony through the local bitbreak daemon",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -44,12 +44,12 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@bitbreak/daemon": "^0.1.0",
+    "@bitbreak/daemon": "file:vendor/bitbreak-daemon-0.2.0.tgz",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bitbreak/sdk": "^0.1.0",
+    "@bitbreak/sdk": "file:vendor/bitbreak-sdk-0.2.0.tgz",
     "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
@@ -59,6 +59,9 @@
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.74.0"
+  },
+  "overrides": {
+    "@bitbreak/sdk": "file:vendor/bitbreak-sdk-0.2.0.tgz"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

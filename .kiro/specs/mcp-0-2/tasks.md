@@ -6,8 +6,8 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
 
 ## Tasks
 
-- [ ] 1. Prepare the 0.2.0 package
-  - [ ] 1.1 Set the version to 0.2.0, depend on `@bitbreak/daemon` `^0.2.0` (a local build until it is published), and remove the 0.1 tools and their tests. _Requirements: 8.1_
+- [x] 1. Prepare the 0.2.0 package
+  - [x] 1.1 Set the version to 0.2.0, depend on `@bitbreak/daemon` `^0.2.0` (a local build until it is published), and remove the 0.1 tools and their tests. _Requirements: 8.1_
 
 - [ ] 2. Connection and guidance
   - [ ] 2.1 Find the daemon from `--data-dir`, check its version line, and fail with a message that says what to start or upgrade. _Requirements: 1.1, 1.2_
