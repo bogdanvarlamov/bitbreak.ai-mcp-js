@@ -38,4 +38,4 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
   - [x] 7.1 Rewrite the README: adding the server to Claude Code, Kiro, Codex and Cursor; the tools; what the operator does through the CLI; and the security notes. _Requirements: 2.3, 6.2_
   - [x] 7.2 Prepare the 0.2.0 release by hand, with no automatic version bumps: keep the version at 0.2.0, as task 1.1 sets it, and write the 0.2.0 entry in a new `CHANGELOG.md`, stating the 0.2 version line rule. Remove the changesets versioning: the `.changeset` directory with its pending 0.1 changesets, the `@changesets/cli` dependency and the changesets steps in the release workflow. Have the release workflow publish the committed version without bumping it, staged for 2FA approval by `scripts/stage-publish.mjs`. _Requirements: 8.1, 8.2_
 
-- [ ] 8. Checkpoint: build, lint, every test and the license check pass on Node 24.
+- [x] 8. Checkpoint: build, lint, every test and the license check pass on Node 24.
