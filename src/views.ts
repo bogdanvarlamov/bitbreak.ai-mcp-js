@@ -1,7 +1,9 @@
-// What the tools answer: the daemon's views as the agent reads them. Every field another member
-// wrote, which can hold free text, goes through the response's Marker: task instructions and data,
-// results, verdict checks and notes, failure and decline reasons, and document text (5.1). Fields
-// the protocol limits to keys, ids, role names, numbers and states stay as they are.
+// What the tools answer: the daemon's views as the agent reads them. The content other members
+// wrote goes through the response's Marker, which puts it in third-party blocks (5.1): task
+// instructions, data and checks, results and inputs, verdict notes and checks, failure and decline
+// reasons, and document text. The protocol limits the other fields to keys, ids, role names, numbers and
+// states, or to one line of at most 200 characters: labels, names, worker types, plan names and
+// content types. Those stay as they are, and the tool descriptions say they are data too.
 import type { ResultJson } from '@bitbreak/daemon';
 import type {
   ClaimView,
@@ -40,13 +42,13 @@ export function taskBrief(t: TaskView) {
   };
 }
 
-/** A task as a worker or a judge reads it: its brief, its checks, and its poster's instructions and data. */
+/** A task as a worker or a judge reads it: its brief, and its poster's instructions, data and checks. */
 export function taskWork(m: Marker, t: TaskView) {
   return {
     ...taskBrief(t),
-    checks: t.checks,
     instructions: m.wrap(t.poster, t.instructions),
     data: m.wrap(t.poster, t.data ?? null),
+    checks: m.wrap(t.poster, t.checks),
   };
 }
 
