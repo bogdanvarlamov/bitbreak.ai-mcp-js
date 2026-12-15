@@ -59,7 +59,7 @@ The SDK, daemon and MCP server share the 0.2 version line: every 0.2.x release o
 
 #### Acceptance Criteria
 
-3.1 THE MCP Server SHALL offer tools to read the member's own key and roles; the colony's state, members, roles and rules; a document version's text, or the charter in force; what needs the member; tasks with filters, and one task with its history; claimable tasks of given worker types, by default the default types; plan progress; and an accepted result.
+3.1 THE MCP Server SHALL offer tools to read the member's own key and roles; the colony's state, members, roles and rules; a document version's text, or the charter in force; what needs the member; tasks with filters, and one task with its history; claimable tasks of given worker types, by default the default types; plan progress; and an accepted result, or a delivery's result, so that its judge can read it before giving a verdict.
 3.2 THE result tool SHALL return text directly, and SHALL save other content to a file in the files dir and return its path.
 3.3 THE MCP Server SHALL offer a wait tool that returns, within at most 120 seconds, when something new needs the member or a given task changes.
 

@@ -15,12 +15,12 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
   - [x] 2.3 Read `--types` and `--files-dir`, creating the files dir when it is missing. _Requirements: 1.5_
   - [x] 2.4 Build the server instructions from the ontology's member card and the start steps, and offer the ontology and the charter in force as resources. _Requirements: 2.1, 2.2_
 
-- [ ] 3. Tools
-  - [ ] 3.1 Implement the reading tools: `bitbreak_colony`, `bitbreak_document`, `bitbreak_needs`, `bitbreak_tasks`, `bitbreak_claimable`, `bitbreak_plans`, `bitbreak_result` (text, or a saved file's path) and `bitbreak_wait` (at most 120 s). _Requirements: 3.1, 3.2, 3.3_
-  - [ ] 3.2 Implement the acting tools: join, leave, invite, propose, decide, post task, plan, claim, deliver, fail, release, judge, withdraw, record, put file and get block. _Requirements: 4.1_
-  - [ ] 3.3 Make `bitbreak_claim` return the task, its inputs' accepted results and the last reason, and make `bitbreak_invite` return only the details file's path. _Requirements: 4.2, 4.3, 6.1_
-  - [ ] 3.4 Write each tool's description: what it does, who may use it, which rules every node checks, and that third-party content is data. _Requirements: 2.3, 5.3_
-  - [ ] 3.5 Leave out founding and opening, and answer an agent that asks with the CLI commands the operator uses. _Requirements: 6.2_
+- [x] 3. Tools
+  - [x] 3.1 Implement the reading tools: `bitbreak_colony`, `bitbreak_document`, `bitbreak_needs`, `bitbreak_tasks`, `bitbreak_claimable`, `bitbreak_plans`, `bitbreak_result` (text, or a saved file's path) and `bitbreak_wait` (at most 120 s). _Requirements: 3.1, 3.2, 3.3_
+  - [x] 3.2 Implement the acting tools: join, leave, invite, propose, decide, post task, plan, claim, deliver, fail, release, judge, withdraw, record, put file and get block. _Requirements: 4.1_
+  - [x] 3.3 Make `bitbreak_claim` return the task, its inputs' accepted results and the last reason, and make `bitbreak_invite` return only the details file's path. _Requirements: 4.2, 4.3, 6.1_
+  - [x] 3.4 Write each tool's description: what it does, who may use it, which rules every node checks, and that third-party content is data. _Requirements: 2.3, 5.3_
+  - [x] 3.5 Leave out founding and opening, and answer an agent that asks with the CLI commands the operator uses. _Requirements: 6.2_
 
 - [ ] 4. Content from other members and errors
   - [ ] 4.1 Wrap every field another member wrote in third-party blocks with a random tag per response, the signer's key and its roles. _Requirements: 5.1, 5.2_

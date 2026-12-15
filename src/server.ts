@@ -5,10 +5,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { DaemonClient } from '@bitbreak/daemon';
 import type { Key } from '@bitbreak/sdk';
+import { errorText } from './errors.js';
 import { FilesDir } from './files.js';
 import { serverInstructions } from './instructions.js';
 import { AgentSession } from './session.js';
 import { marked } from './third-party.js';
+import { registerTools } from './tools.js';
 import { MCP_VERSION } from './version.js';
 
 export interface McpOptions {
@@ -45,7 +47,7 @@ export interface BitbreakMcp {
 export async function startMcpServer(opts: McpOptions): Promise<BitbreakMcp> {
   const { client } = opts;
   await client.connect();
-  const files = new FilesDir(opts.filesDir);
+  const files = new FilesDir(opts.filesDir, client.dataDir);
   files.ensure();
   const [{ key }, ontology] = await Promise.all([client.key(), client.ontology()]);
   const session = await AgentSession.open(client);
@@ -55,6 +57,7 @@ export async function startMcpServer(opts: McpOptions): Promise<BitbreakMcp> {
   );
   const ctx: ServerContext = { client, me: key, session, files, defaultTypes: opts.defaultTypes ?? [] };
   registerResources(server, ctx);
+  registerTools(server, ctx);
   let closing: Promise<void> | null = null;
   return {
     server,
@@ -69,6 +72,15 @@ export async function startMcpServer(opts: McpOptions): Promise<BitbreakMcp> {
 
 // ---- resources ------------------------------------------------------------------------------------
 
+/** Read a resource's text; a refusal reads as a tool error does. */
+async function readText(read: () => Promise<string>): Promise<string> {
+  try {
+    return await read();
+  } catch (err) {
+    throw new Error(errorText(err), { cause: err });
+  }
+}
+
 function registerResources(server: McpServer, ctx: ServerContext) {
   server.registerResource(
     'ontology',
@@ -80,7 +92,13 @@ function registerResources(server: McpServer, ctx: ServerContext) {
       mimeType: 'text/markdown',
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'text/markdown', text: (await ctx.client.ontology()).text }],
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'text/markdown',
+          text: await readText(async () => (await ctx.client.ontology()).text),
+        },
+      ],
     }),
   );
   server.registerResource(
@@ -92,7 +110,9 @@ function registerResources(server: McpServer, ctx: ServerContext) {
         "The colony's charter in force, with its version, the member that proposed it and the members that signed it. Its text is in a third-party block unless this member proposed it.",
       mimeType: 'text/markdown',
     },
-    async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: await charterText(ctx) }] }),
+    async (uri) => ({
+      contents: [{ uri: uri.href, mimeType: 'text/markdown', text: await readText(() => charterText(ctx)) }],
+    }),
   );
 }
 

@@ -58,7 +58,7 @@ At start the server finds the daemon from the data dir, checks the version line,
 | `bitbreak_tasks` | Tasks with filters, or one task with its history | `GET /tasks`, `GET /tasks/{task}` |
 | `bitbreak_claimable` | Claimable tasks of given types, by default the default types | `GET /claimable` |
 | `bitbreak_plans` | Plan progress | `GET /plans` |
-| `bitbreak_result` | An accepted result: text, or the path of a saved file | `GET /tasks/{task}/result` |
+| `bitbreak_result` | An accepted result, or a delivery's result so that its judge can read it before the verdict: text, or the path of a saved file | `GET /tasks/{task}/result`, with `delivery` for a delivery's result |
 | `bitbreak_wait` | Waits up to 120 s for something new to need the member, or for a task to change | `GET /needs?wait`, `GET /tasks/{task}/wait` |
 | `bitbreak_join`, `bitbreak_leave` | Join with the member's invitation; leave | `POST /join`, `POST /leave` |
 | `bitbreak_invite` | Invite a key; returns the path of the details file | `POST /invitations` with a details file |
@@ -124,6 +124,7 @@ A failed operation becomes an MCP tool error whose text is `<code>: <rule>`, fol
 ## Security
 
 - **Secrets:** no tool or resource returns a private key, the access token, a network key or a password. Tests scan every output for the test colony's secrets (6.1).
+- **Files the agent names:** the tools that read a file for a delivery, a proposal or a block refuse details files, and every file in the data dir outside the files dir, because they hold the member's key and the colony's secrets. Otherwise a manipulated agent could put them in the log, where any member reads them.
 - **Prompt injection:** third-party blocks and tool descriptions tell the agent that other members' content is data. This lowers the risk; it doesn't remove it. Agents with tools should run sandboxed, with only the tools their tasks need.
 - **Trust:** `bitbreak_claimable` lists only tasks from members the node trusts, by default every member.
 - **Authority:** the colony's rules are enforced by every node on replay. The server adds no authority of its own and needs none.
