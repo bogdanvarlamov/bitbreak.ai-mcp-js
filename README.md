@@ -164,7 +164,7 @@ npm install --no-save ../bitbreak-daemon-0.2.0.tgz
 
 ## Release
 
-Versions are set by hand, with no automatic bumps. A release commit sets the version in `package.json` and adds the version's entry to [`CHANGELOG.md`](CHANGELOG.md). On every push to `main`, the release workflow builds, tests and checks licenses, then stages the committed version on npm with provenance if npm doesn't have it yet (`scripts/stage-publish.mjs`). A maintainer approves it with 2FA on npmjs.com, then runs the workflow again to tag it. A change that breaks compatibility moves the SDK, the daemon and the MCP server to the next minor version together.
+Versions are set by hand, with no automatic bumps. A release commit sets the version in `package.json` and adds the version's entry to [`CHANGELOG.md`](CHANGELOG.md). On every push to `main`, the release workflow builds, tests and checks licenses, then stages the committed version on npm with provenance if npm doesn't have it yet (`scripts/stage-publish.mjs`). A maintainer approves it with 2FA on npmjs.com, then runs the workflow again, which tags the commit npm published and creates the tag's GitHub Release with the version's changelog entry. A change that breaks compatibility moves the SDK, the daemon and the MCP server to the next minor version together.
 
 Release the daemon first when a server release needs a new daemon, and the SDK before it when the daemon needs a new SDK: the server's dependencies must name versions that are on npm.
 
