@@ -54,8 +54,15 @@ const safeName = (name: string) =>
 /** Whether `file` is `dir` or inside it. */
 function inside(file: string, dir: string): boolean {
   const rel = path.relative(dir, file);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
+
+/**
+ * Whether a path is on a local drive. On Windows, a path that starts with \\ names a network share
+ * or a device, such as \\localhost\C$\..., which can lead into the data dir by a route the checks
+ * can't follow.
+ */
+const local = (p: string) => process.platform !== 'win32' || !p.startsWith('\\\\');
 
 /** The real path of a file, or of the nearest directory above it that exists. */
 function realPath(p: string): string {
@@ -79,12 +86,21 @@ export class FilesDir {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
   }
 
-  /** Save content as `<name>.<extension from the content type>`, and return its path. */
-  save(name: string, contentType: string, bytes: Uint8Array): string {
-    this.ensure();
-    const file = path.join(this.dir, `${safeName(name)}.${extensionOf(contentType)}`);
+  /** Save content as `<name>.<extension from the content type>` in `dir`, and return its path. */
+  save(name: string, contentType: string, bytes: Uint8Array, dir = this.dir): string {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const file = path.join(dir, `${safeName(name)}.${extensionOf(contentType)}`);
     fs.writeFileSync(file, bytes);
     return file;
+  }
+
+  /**
+   * Save a delivery's result as `<delivery id>/<label>.<extension from the content type>`, and return
+   * its path. Labels are unique only among one poster's tasks, and a task can have many deliveries,
+   * so each delivery gets a directory of its own.
+   */
+  saveResult(r: { delivery: string; contentType: string; data: Uint8Array }, label: string): string {
+    return this.save(label, r.contentType, r.data, path.join(this.dir, safeName(r.delivery)));
   }
 
   /** Where an invitation's details file goes: the daemon writes it, readable only by the operator's account. */
@@ -95,15 +111,25 @@ export class FilesDir {
 
   /**
    * Read a file the agent names, for a delivery, a proposal or a block. Refuses details files and
-   * everything in the data dir outside the files dir, which hold the colony's secrets, so that a
-   * manipulated agent can't put them in the log, and files larger than the daemon takes.
+   * everything in the data dir, which hold the colony's secrets, so that a manipulated agent can't
+   * put them in the log, and files larger than the daemon takes. The files dir's files are exempt
+   * only when the files dir is strictly inside the data dir, as it is by default: one that is the
+   * data dir, or holds it, would exempt the secrets too. On Windows, network and device paths are
+   * refused too.
    */
   read(file: string): { path: string; bytes: Buffer } {
-    const p = realPath(path.resolve(file));
-    const secret = (why: string) => new ToolError('not_allowed', 'secret-file', `${p} ${why}`);
-    if (/\.details$/i.test(p)) throw secret("is a details file: it holds the colony's secrets");
-    if (inside(p, realPath(this.dataDir)) && !inside(p, realPath(this.dir)))
-      throw secret("is in the daemon's data dir, which holds the member's key and the colony's secrets");
+    const resolved = path.resolve(file);
+    // A network path is refused before it is resolved, so that the server never connects to its host.
+    const p = local(resolved) ? realPath(resolved) : resolved;
+    const refuse = (rule: string, why: string) => new ToolError('not_allowed', rule, `${p} ${why}`);
+    if (!local(p))
+      throw refuse('network-path', "is a network or device path, which can lead into the daemon's data dir");
+    if (/\.details$/i.test(p)) throw refuse('secret-file', "is a details file: it holds the colony's secrets");
+    const data = realPath(this.dataDir);
+    const own = realPath(this.dir);
+    const exempt = inside(own, data) && !inside(data, own) && inside(p, own);
+    if (inside(p, data) && !exempt)
+      throw refuse('secret-file', "is in the daemon's data dir, which holds the member's key and the colony's secrets");
     let st: fs.Stats;
     try {
       st = fs.statSync(p);

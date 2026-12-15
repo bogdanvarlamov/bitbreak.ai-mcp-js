@@ -55,6 +55,7 @@ const NEXT_BY_RULE: Record<string, string> = {
   'no-attempts': 'The task has no attempts left: its poster can replace it or withdraw it.',
   'already-decided': 'You have decided on this version already, and a decision is final.',
   'secret-file': "Choose another file: this one holds the colony's secrets, which must never go into the log.",
+  'network-path': 'Name the file by its path on a local drive, not through a network share or a device path.',
 };
 
 const OTHER = 'Ask your operator if it keeps happening.';

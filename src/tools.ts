@@ -123,9 +123,9 @@ export function registerTools(server: McpServer, ctx: ServerContext) {
   const deliverer = (t: TaskView, delivery: string): Key | null =>
     t.deliveries.find((d) => d.id === delivery)?.by ?? null;
 
-  /** Save a binary result to the files dir. */
+  /** Save a binary result to the files dir, in a directory of its delivery's own. */
   const saveResult = (r: RawResult, label: string, by: Key | null) =>
-    views.fileResult(r, label, by, r.data.length, files.save(label, r.contentType, r.data));
+    views.fileResult(r, label, by, r.data.length, files.saveResult(r, label));
 
   /** The text of a file, or the given text: exactly one of the two. */
   function textOrFile(a: { text?: string; file?: string }, what: string): string {
