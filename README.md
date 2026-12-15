@@ -151,24 +151,22 @@ npm run licenses    # the license check of the production dependencies
 
 The end-to-end tests run real daemons in the test process, on loopback, and drive the built server over stdio with the MCP SDK's client. An agent works as a member through tool calls only, and a scan checks that nothing it reads holds the colony's network key, its password or an access token. Other tests run the built server against fake daemons of other version lines.
 
-The server depends on any 0.2.x release of `@bitbreak/daemon`. Until daemon 0.2.0 is on npm, `package.json` points at a local build of it, `vendor/bitbreak-daemon-0.2.0.tgz`, packed from the `bitbreak-daemon-js` repository on its `v0.2.0` branch. The daemon depends on a local SDK build in the same way, so `vendor/bitbreak-sdk-0.2.0.tgz` is a copy of the daemon's own `vendor/bitbreak-sdk-0.2.0.tgz`: `overrides` in `package.json` points the daemon's SDK dependency at it, and the tests use it as a dev dependency. To use newer builds, with `bitbreak-daemon-js` checked out next to this repository:
+The server depends on any 0.2.x release of `@bitbreak/daemon` from npm, and its tests also use `@bitbreak/sdk` 0.2.x. To try it against an unreleased daemon build, with `bitbreak-daemon-js` checked out next to this repository, install the build without saving it:
 
 ```bash
 cd ../bitbreak-daemon-js
-npm pack --pack-destination ../bitbreak-mcp-js/vendor
-cp vendor/bitbreak-sdk-0.2.0.tgz ../bitbreak-mcp-js/vendor/
+npm pack --pack-destination ..
 cd ../bitbreak-mcp-js
-npm install ./vendor/bitbreak-daemon-0.2.0.tgz
-npm install --save-dev ./vendor/bitbreak-sdk-0.2.0.tgz
+npm install --no-save ../bitbreak-daemon-0.2.0.tgz
 ```
 
-Installing the tarballs by their paths records their new integrity in `package-lock.json`. Once the daemon and the SDK are published, the dependencies become `"@bitbreak/daemon": "^0.2.0"` and `"@bitbreak/sdk": "^0.2.0"` again, the override goes, and so does `vendor/`.
+`npm ci` puts the published daemon back.
 
 ## Release
 
 Versions are set by hand, with no automatic bumps. A release commit sets the version in `package.json` and adds the version's entry to [`CHANGELOG.md`](CHANGELOG.md). On every push to `main`, the release workflow builds, tests and checks licenses, then stages the committed version on npm with provenance if npm doesn't have it yet (`scripts/stage-publish.mjs`). A maintainer approves it with 2FA on npmjs.com, then runs the workflow again to tag it. A change that breaks compatibility moves the SDK, the daemon and the MCP server to the next minor version together.
 
-The first 0.2 release needs daemon 0.2.0 and SDK 0.2.0 on npm, and the dependencies back on `^0.2.0` (see [Develop](#develop)): a package that depends on a file in `vendor/` can't be installed from npm.
+Release the daemon first when a server release needs a new daemon, and the SDK before it when the daemon needs a new SDK: the server's dependencies must name versions that are on npm.
 
 ## License
 
