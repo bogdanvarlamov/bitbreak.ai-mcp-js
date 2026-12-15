@@ -230,7 +230,7 @@ export function registerTools(server: McpServer, ctx: ServerContext) {
     'bitbreak_claimable',
     {
       title: 'Tasks you can claim',
-      description: `Tasks you can claim now, of the worker types you give, else of the server's default types, else of any type. A task is claimable when it is open or addressed to you or a role you hold, its inputs are accepted, it has attempts left, and no other member holds a live lease on it; every node checks this when you claim. Anyone may list them; claim only tasks you can do. ${DATA}`,
+      description: `Tasks you can claim now, of the worker types you give, else of the server's default types, else of any type. It lists only tasks that members your operator trusts posted: the node's trust setting, by default every member, which the node's own handlers follow too. A task is claimable when it is open or addressed to you or a role you hold, its inputs are accepted, it has attempts left, and no other member holds a live lease on it; every node checks this when you claim. Anyone may list them; claim only tasks you can do. ${DATA}`,
       inputSchema: {
         types: z.array(z.string()).optional().describe('The worker types you can do. Leave out for the default types.'),
       },

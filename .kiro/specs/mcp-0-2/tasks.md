@@ -22,9 +22,9 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
   - [x] 3.4 Write each tool's description: what it does, who may use it, which rules every node checks, and that third-party content is data. _Requirements: 2.3, 5.3_
   - [x] 3.5 Leave out founding and opening, and answer an agent that asks with the CLI commands the operator uses. _Requirements: 6.2_
 
-- [ ] 4. Content from other members and errors
+- [x] 4. Content from other members and errors
   - [x] 4.1 Wrap every field another member wrote in third-party blocks with a random tag per response, the signer's key and its roles. _Requirements: 5.1, 5.2_
-  - [ ] 4.2 List only trusted members' tasks in `bitbreak_claimable`. _Requirements: 5.4_
+  - [x] 4.2 List only trusted members' tasks in `bitbreak_claimable`. _Requirements: 5.4_
   - [x] 4.3 Turn daemon errors into tool errors with the code, the rule and the next step. _Requirements: 7.1_
   - [x] 4.4 Unit tests for wrapping, including content that contains marker text, and for the error messages. _Requirements: 5.1, 5.2, 7.1_
 
