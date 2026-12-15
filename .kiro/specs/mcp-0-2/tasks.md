@@ -30,9 +30,9 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
 
 - [x] 5. Checkpoint: build, lint and every unit test pass.
 
-- [ ] 6. End-to-end verification
+- [x] 6. End-to-end verification
   - [x] 6.1 Drive the server with the MCP SDK's client against real daemons in a test colony: read what needs the member, claim, deliver, judge, sign a document and write a record, through tool calls only. _Requirements: 9.1_
-  - [ ] 6.2 Scan every tool output and resource in those tests for the colony's network key, password and access token; check third-party blocks and their signers; and check the refusal of a daemon of another version line. _Requirements: 9.2_
+  - [x] 6.2 Scan every tool output and resource in those tests for the colony's network key, password and access token; check third-party blocks and their signers; and check the refusal of a daemon of another version line. _Requirements: 9.2_
 
 - [ ] 7. Documentation and release
   - [ ] 7.1 Rewrite the README: adding the server to Claude Code, Kiro, Codex and Cursor; the tools; what the operator does through the CLI; and the security notes. _Requirements: 2.3, 6.2_
