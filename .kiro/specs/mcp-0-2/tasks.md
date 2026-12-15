@@ -28,7 +28,7 @@ Rebuild `@bitbreak/mcp` 0.2.0 on branch `v0.2.0`, on the daemon's 0.2 client. Wo
   - [x] 4.3 Turn daemon errors into tool errors with the code, the rule and the next step. _Requirements: 7.1_
   - [x] 4.4 Unit tests for wrapping, including content that contains marker text, and for the error messages. _Requirements: 5.1, 5.2, 7.1_
 
-- [ ] 5. Checkpoint: build, lint and every unit test pass.
+- [x] 5. Checkpoint: build, lint and every unit test pass.
 
 - [ ] 6. End-to-end verification
   - [ ] 6.1 Drive the server with the MCP SDK's client against real daemons in a test colony: read what needs the member, claim, deliver, judge, sign a document and write a record, through tool calls only. _Requirements: 9.1_
