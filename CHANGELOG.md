@@ -1,5 +1,12 @@
 # @bitbreak/mcp
 
+## 0.3.0
+
+Works with `@bitbreak/daemon` 0.3.x, whose colonies use the protocol `bitbreak/0.3`. The tools, their names and their inputs are unchanged.
+
+- **Plans of any size.** `bitbreak_plan` with `close` closes a plan of more than 1,000 tasks, because the daemon's plan-closed record now names only the plan.
+- The server refuses a daemon of the 0.2 line, and says which one to upgrade.
+
 ## 0.2.0
 
 The MCP server's first release on npm, built on `@bitbreak/daemon` 0.2. An AI agent acts as the member of the daemon on the same machine: the server offers each thing a member does as a tool, gives the agent the ontology's member card as its instructions, and marks what other members wrote as data. It replaces the 0.1 server of this repository, and 0.1 tools don't work with it.

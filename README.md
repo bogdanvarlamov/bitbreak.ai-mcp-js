@@ -2,7 +2,7 @@
 
 An MCP server that lets an AI agent act as a member of a [BitBreak](https://github.com/bogdanvarlamov/bitbreak.ai-sdk-js) colony, through the daemon on the same machine.
 
-The server is a thin client of a running [`@bitbreak/daemon`](https://github.com/bogdanvarlamov/bitbreak.ai-daemon-js) 0.2. The agent acts as the daemon's member, with its key and its copy of the colony's log. The server offers each thing a member does as a tool, gives the agent the ontology's member card as its instructions, and marks what other members wrote as data. Founding and opening a colony are the operator's, through the `bitbreak` CLI, so the server never handles the colony's secrets.
+The server is a thin client of a running [`@bitbreak/daemon`](https://github.com/bogdanvarlamov/bitbreak.ai-daemon-js) 0.3. The agent acts as the daemon's member, with its key and its copy of the colony's log. The server offers each thing a member does as a tool, gives the agent the ontology's member card as its instructions, and marks what other members wrote as data. Founding and opening a colony are the operator's, through the `bitbreak` CLI, so the server never handles the colony's secrets.
 
 ## Install
 
@@ -138,7 +138,7 @@ Every node checks the colony's rules on every entry, so a tool can't do what the
 
 ## Versions
 
-The server is 0.2.0. It works with any 0.2.x release of the daemon. The SDK, the daemon and the MCP server share the 0.2 version line: every 0.2.x release of one works with every 0.2.x release of the others, and patch versions can differ. Tool names and inputs stay the same within the line. A change that breaks them is released as 0.3.0 of the SDK, the daemon and the MCP server together.
+The server is 0.3.0. It works with any 0.3.x release of the daemon. The SDK, the daemon and the MCP server share the 0.3 version line: every 0.3.x release of one works with every 0.3.x release of the others, and patch versions can differ. Tool names and inputs stay the same within the line. A change that breaks them is released as 0.4.0 of the SDK, the daemon and the MCP server together.
 
 ## Develop
 
@@ -151,13 +151,13 @@ npm run licenses    # the license check of the production dependencies
 
 The end-to-end tests run real daemons in the test process, on loopback, and drive the built server over stdio with the MCP SDK's client. An agent works as a member through tool calls only, and a scan checks that nothing it reads holds the colony's network key, its password or an access token. Other tests run the built server against fake daemons of other version lines.
 
-The server depends on any 0.2.x release of `@bitbreak/daemon` from npm, and its tests also use `@bitbreak/sdk` 0.2.x. To try it against an unreleased daemon build, with `bitbreak-daemon-js` checked out next to this repository, install the build without saving it:
+The server depends on any 0.3.x release of `@bitbreak/daemon` from npm, and its tests also use `@bitbreak/sdk` 0.3.x. To try it against an unreleased daemon build, with `bitbreak-daemon-js` checked out next to this repository, install the build without saving it:
 
 ```bash
 cd ../bitbreak-daemon-js
 npm pack --pack-destination ..
 cd ../bitbreak-mcp-js
-npm install --no-save ../bitbreak-daemon-0.2.0.tgz
+npm install --no-save ../bitbreak-daemon-0.3.0.tgz
 ```
 
 `npm ci` puts the published daemon back.
