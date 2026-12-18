@@ -1,5 +1,5 @@
-// Versions. The SDK, the daemon and the MCP server share one version line: every 0.3.x release of
-// one works with every 0.3.x release of the others.
+// Versions. The SDK, the daemon and the MCP server share one version line: every 0.4.x release of
+// one works with every 0.4.x release of the others.
 import fs from 'node:fs';
 
 /** This package's version, from its package.json. */
@@ -7,7 +7,7 @@ export const MCP_VERSION: string = JSON.parse(
   fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ).version;
 
-/** The version line of a version, its major and minor: `0.3` for 0.3.1. */
+/** The version line of a version, its major and minor: `0.4` for 0.4.1. */
 export function versionLine(version: string): string {
   const [major, minor] = version.split('.');
   return `${major}.${minor}`;

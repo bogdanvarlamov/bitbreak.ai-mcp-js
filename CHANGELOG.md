@@ -1,5 +1,16 @@
 # @bitbreak/mcp
 
+## 0.4.0
+
+Works with `@bitbreak/daemon` 0.4.x, whose colonies use the protocol `bitbreak/0.4`: members join with invitation tickets, a private colony's nodes connect only to members and seal its content under content keys, and members can be removed. The server refuses a daemon of the 0.3 line.
+
+- **Inviting with tickets.** `bitbreak_invite` takes an optional `role`, `expires` (default `24h`) and `until`, as durations such as `30m`, `24h` or `7d`. It writes an invitation that needs the operator's approval, has the daemon write the ticket to `<files dir>/ticket-<time>.ticket`, readable only by the operator's account, and answers `{ invitation, ticketFile }`. The ticket's secret never reaches the agent. It no longer takes a member key.
+- **Redeeming, approving and removing are the operator's**, through the `bitbreak` CLI, as founding and opening are. The agent joins with `bitbreak_join` once its daemon holds an admission.
+- **Views.** `bitbreak_colony` shows whether the colony is private, the admitted keys that haven't joined, and the open invitations with their role, uses, expiry, approval and `until`, without ticket keys. `bitbreak_needs` shows this member's admission.
+- **Secrets.** The tools that read a file refuse ticket files anywhere, and the daemon's data dir, where the new admission and encryption keys live.
+- **Errors.** Hints for `no_content_key` (wait for a keyholder's node to hand out a content key), `not-admitted`, `removed` and `admission-pending`. `wrong_password` and its hint are gone.
+- Removed with 0.3: colony details files and the details hints.
+
 ## 0.3.0
 
 Works with `@bitbreak/daemon` 0.3.x, whose colonies use the protocol `bitbreak/0.3`. The tools, their names and their inputs are unchanged.
