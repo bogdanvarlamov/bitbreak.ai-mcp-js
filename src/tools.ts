@@ -369,7 +369,7 @@ export function registerTools(server: McpServer, ctx: ServerContext) {
           .string()
           .optional()
           .describe(
-            'How long the membership lasts, such as 7d; your node removes the member after it. No end by default.',
+            'How long the membership lasts, such as 7d, counted from now, not from when the member is admitted: your node removes the member after it, and the ticket admits nobody once it has passed. No end by default.',
           ),
       },
       annotations: WRITE,
