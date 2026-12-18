@@ -81,7 +81,7 @@ const versions = (v: string) => ({ daemon: v, sdk: v, protocol: `bitbreak/${v.sp
 
 describe('the server refuses a daemon of another version line', () => {
   for (const [version, line, upgrade] of [
-    ['0.3.0', '0.3', 'bitbreak-mcp'],
+    ['0.4.0', '0.4', 'bitbreak-mcp'],
     ['0.1.1', '0.1', 'the daemon'],
   ])
     test(`a ${version} daemon: the server says to upgrade ${upgrade}`, { timeout: 60000 }, async () => {

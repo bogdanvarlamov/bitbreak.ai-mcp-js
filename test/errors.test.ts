@@ -44,7 +44,7 @@ describe('tool errors', () => {
       /\nThe task or version has moved on: read it again with bitbreak_tasks or bitbreak_document\.$/,
     );
     assert.match(
-      errorText(new DaemonClientError('version_mismatch', 'the daemon is 0.3.0', { rule: 'version-line' })),
+      errorText(new DaemonClientError('version_mismatch', 'the daemon is 0.4.0', { rule: 'version-line' })),
       /\nThe daemon is on another version line: the operator must upgrade one of them\.$/,
     );
   });
