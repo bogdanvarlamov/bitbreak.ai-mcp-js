@@ -1,7 +1,8 @@
 // The BitBreak MCP server: a thin client of the daemon on the same machine, through which an AI
 // agent acts as the daemon's member. At start it finds the daemon from its data dir and checks its
 // version line, reads the ontology for the server instructions, and opens the connection's daemon
-// session. It never founds or opens a colony, and never handles a colony's secrets.
+// session. It never founds a colony or redeems a ticket, never admits or removes a member, and never
+// handles a ticket's secret or a content key.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { DaemonClient } from '@bitbreak/daemon';
 import type { Key } from '@bitbreak/sdk';

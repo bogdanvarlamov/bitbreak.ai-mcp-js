@@ -1,5 +1,6 @@
 // The files dir: results saved apart, and the files the agent names that the server refuses to
-// read, because they hold the colony's secrets or can lead to them.
+// read, because they hold the member's keys, a ticket's secret or the daemon's access token, or
+// can lead to them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,8 +17,10 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'bitbreak-mcp-files-'));
   data = path.join(root, 'bitbreak-data');
   fs.mkdirSync(path.join(data, 'orbitdb', 'keystore'), { recursive: true });
-  secret = path.join(data, 'colony.secret.json');
-  fs.writeFileSync(secret, '{"networkKey":"k","password":"p"}');
+  secret = path.join(data, 'encryption.key');
+  fs.writeFileSync(secret, 'x25519 private key');
+  fs.writeFileSync(path.join(data, 'admit.key'), 'admission host key');
+  fs.writeFileSync(path.join(data, 'libp2p.key'), 'transport key');
   fs.writeFileSync(path.join(data, 'control.token'), 'token');
   fs.writeFileSync(path.join(data, 'orbitdb', 'keystore', 'key'), 'private key');
 });
@@ -53,7 +56,7 @@ describe('files dir', () => {
     assert.equal(files.saveResult(result('zdpuDeliveryOfAda', "Ada's report"), 'report'), ada, 'fetched again');
   });
 
-  test('by default, saved files and files outside the data dir are read; the data dir and details files are not', () => {
+  test('by default, saved files and files outside the data dir are read; the data dir and ticket files are not', () => {
     const files = new FilesDir(path.join(data, 'mcp-files'), data);
     const saved = files.saveResult(result('zdpuDelivery', 'pdf'), 'report');
     assert.equal(files.read(saved).bytes.toString(), 'pdf');
@@ -61,10 +64,16 @@ describe('files dir', () => {
     fs.writeFileSync(essay, '# Bees');
     assert.equal(files.read(essay).bytes.toString(), '# Bees');
     assert.equal(refusal(files, secret), 'secret-file');
-    assert.equal(refusal(files, path.join(data, 'control.token')), 'secret-file');
-    const details = files.detailsFile('02' + 'ab'.repeat(32));
-    fs.writeFileSync(details, 'the colony details');
-    assert.equal(refusal(files, details), 'secret-file');
+    for (const key of ['admit.key', 'libp2p.key', 'control.token', path.join('orbitdb', 'keystore', 'key')])
+      assert.equal(refusal(files, path.join(data, key)), 'secret-file', key);
+    const ticket = files.ticketFile();
+    assert.equal(path.dirname(ticket), path.join(data, 'mcp-files'));
+    assert.notEqual(files.ticketFile(), ticket, 'each invitation gets a ticket file of its own');
+    fs.writeFileSync(ticket, 'bitbreak-invite:a ticket');
+    assert.equal(refusal(files, ticket), 'secret-file', 'a ticket file in the files dir');
+    const elsewhere = path.join(root, 'ada.TICKET');
+    fs.writeFileSync(elsewhere, 'bitbreak-invite:a ticket');
+    assert.equal(refusal(files, elsewhere), 'secret-file', 'a ticket file anywhere');
   });
 
   test('a files dir that is the data dir exempts nothing', () => {

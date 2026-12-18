@@ -6,6 +6,7 @@
 // content types. Those stay as they are, and the tool descriptions say they are data too.
 import type { ResultJson } from '@bitbreak/daemon';
 import type {
+  AdmissionView,
   ClaimView,
   ColonyView,
   DeliveryView,
@@ -173,7 +174,27 @@ export function versionDetail(m: Marker, v: VersionView) {
   };
 }
 
-const invitationView = (i: InvitationInfo) => ({ id: i.hash, by: i.by, key: i.key, as: i.as });
+/** An invitation, without its ticket: the operator holds that, and the agent never needs it. */
+const invitationView = (i: InvitationInfo) => ({
+  id: i.hash,
+  by: i.by,
+  as: i.as,
+  role: i.role,
+  uses: i.uses,
+  used: i.admissions.length,
+  expires: iso(i.expires),
+  approval: i.approval,
+  until: i.until === null ? null : iso(i.until),
+});
+
+/** The admission a key can join with. */
+const admissionView = (a: AdmissionView) => ({
+  id: a.hash,
+  invitation: a.invitation,
+  by: a.by,
+  as: a.as,
+  role: a.role,
+});
 
 /** The colony, and the member the agent acts as in it. */
 export function colonyView(c: ColonyView, me: Key) {
@@ -191,7 +212,6 @@ export function colonyView(c: ColonyView, me: Key) {
       founder: c.founder,
       protocol: c.protocol,
       private: c.private,
-      encrypted: c.encrypted,
       charter: c.charter && {
         id: c.charter.id,
         by: c.charter.by,
@@ -201,10 +221,18 @@ export function colonyView(c: ColonyView, me: Key) {
       rules: c.rules,
       roles: c.roles,
       members: c.members.map((x) => ({ key: x.key, name: x.name, founding: x.founding, roles: rolesOf(x.key) })),
+      // Keys an inviter admitted that haven't joined yet: the role they will hold, and when their membership ends.
+      admitted: c.admitted.map((x) => ({
+        key: x.key,
+        name: x.name,
+        inviter: x.inviter,
+        role: x.role,
+        until: x.until === null ? null : iso(x.until),
+      })),
       foundingMembers: c.foundingMembers,
       formerMembers: c.formerMembers.map((x) => ({ key: x.key, name: x.name })),
       documents: c.documents.map((d) => ({ kind: d.kind, inForce: d.inForce, versions: d.versions.map(versionBrief) })),
-      invitations: c.invitations.filter((i) => !i.used).map(invitationView),
+      invitations: c.invitations.filter((i) => !i.revoked && i.admissions.length < i.uses).map(invitationView),
       closure: c.closure,
     },
   };
@@ -212,14 +240,17 @@ export function colonyView(c: ColonyView, me: Key) {
 
 // ---- what needs the member, and plans ---------------------------------------------------------------
 
-/** What needs the member: tasks to claim, verdicts to give, versions to sign, and its invitation. */
+/**
+ * What needs the member: tasks to claim, verdicts to give, versions to sign, and the admission it
+ * can join with. Admission requests waiting for approval are left out: approving them is the operator's.
+ */
 export function needsView(m: Marker, n: NeedsView & { cursor: string }) {
   return {
     key: n.key,
     tasks: n.tasks.map((t) => taskWork(m, t)),
     verdicts: n.verdicts.map((v) => ({ task: taskWork(m, v.task), delivery: deliveryBrief(v.delivery) })),
     signatures: n.signatures.map(versionBrief),
-    invitation: n.invitation && invitationView(n.invitation),
+    admission: n.admission && admissionView(n.admission),
     cursor: n.cursor,
   };
 }

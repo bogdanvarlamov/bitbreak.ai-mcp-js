@@ -16,7 +16,7 @@ export class ToolError extends Error {
 
 /** What to tell an agent that needs a colony the node doesn't hold yet (6.2). */
 export const NO_COLONY =
-  "Founding and opening a colony are the operator's, with the bitbreak CLI: bitbreak found <name> --details <file> founds one, and bitbreak open <details file> opens one from the details a member sent. This server does neither: ask your operator.";
+  "Founding a colony and redeeming a ticket are the operator's, with the bitbreak CLI: bitbreak found <name> [--private] founds one, and bitbreak open <ticket file> redeems the ticket a member sent and opens its colony. This server does neither: ask your operator.";
 
 /** The next step for each code. */
 const NEXT: Record<string, string> = {
@@ -37,14 +37,19 @@ const NEXT: Record<string, string> = {
   version_mismatch: 'The daemon is on another version line: the operator must upgrade one of them.',
   unauthorized:
     'The daemon refused the access token, perhaps after a restart: call again, and if it fails again, ask your operator to restart the MCP server.',
-  wrong_password: "The colony's password doesn't decrypt this: ask your operator.",
+  no_content_key:
+    'This node has no content key for that epoch yet: a keyholder must be online to grant it one. Try again later.',
   internal: "The daemon or this server failed: your operator can read why in the daemon's log. Try again later.",
 };
 
 /** Next steps for rules that say more than their code. */
 const NEXT_BY_RULE: Record<string, string> = {
   'not-a-member': 'Only members can do this: join first with bitbreak_join.',
-  'not-invited': 'No member has invited this key: ask a member who may invite to invite it.',
+  'not-admitted':
+    'No member has admitted this key: your operator redeems a ticket with bitbreak open <ticket file>, and the inviter approves it.',
+  removed: 'This member was removed from the colony: it can no longer write. Ask your operator.',
+  'admission-pending':
+    'The admission request waits for the inviter to approve it: your operator follows it with bitbreak open.',
   'not-claimant': 'Only the member that made the claim can act on it: use the claim id bitbreak_claim answered.',
   'not-addressee': 'The task is addressed to another member or role: pick another task.',
   'inputs-not-ready':

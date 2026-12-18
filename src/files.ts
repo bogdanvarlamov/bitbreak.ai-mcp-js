@@ -1,6 +1,8 @@
-// The files dir: where the server writes files for the agent, such as results, blocks and
-// invitation details files (1.5). Also the files the agent names for the server to read: never
-// one that holds the colony's secrets.
+// The files dir: where the server writes files for the agent, such as results, blocks and the
+// ticket files of its invitations (1.5). Also the files the agent names for the server to read: never
+// a ticket file or a file in the daemon's data dir, which hold the member's keys and the colony's
+// secrets (encryption.key, admit.key, libp2p.key, control.token, the keystore).
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MAX_BODY_BYTES } from '@bitbreak/daemon';
@@ -77,7 +79,7 @@ function realPath(p: string): string {
 export class FilesDir {
   constructor(
     readonly dir: string,
-    /** The daemon's data dir, which holds the member's key and the colony's secrets. */
+    /** The daemon's data dir, which holds the member's keys and the daemon's access token. */
     readonly dataDir: string,
   ) {}
 
@@ -103,15 +105,19 @@ export class FilesDir {
     return this.save(label, r.contentType, r.data, path.join(this.dir, safeName(r.delivery)));
   }
 
-  /** Where an invitation's details file goes: the daemon writes it, readable only by the operator's account. */
-  detailsFile(key: string): string {
+  /**
+   * Where a new invitation's ticket file goes: the daemon writes it, readable only by the operator's
+   * account. A ticket isn't for a key, so the name is the time and a random part, new for each one.
+   */
+  ticketFile(): string {
     this.ensure();
-    return path.join(this.dir, `${safeName(key.slice(0, 16))}.details`);
+    const time = new Date().toISOString().replace(/[-:.]/g, '');
+    return path.join(this.dir, `ticket-${time}-${randomBytes(4).toString('hex')}.ticket`);
   }
 
   /**
-   * Read a file the agent names, for a delivery, a proposal or a block. Refuses details files and
-   * everything in the data dir, which hold the colony's secrets, so that a manipulated agent can't
+   * Read a file the agent names, for a delivery, a proposal or a block. Refuses ticket files and
+   * everything in the data dir, which hold the member's keys and the colony's secrets, so that a manipulated agent can't
    * put them in the log, and files larger than the daemon takes. The files dir's files are exempt
    * only when the files dir is strictly inside the data dir, as it is by default: one that is the
    * data dir, or holds it, would exempt the secrets too. On Windows, network and device paths are
@@ -124,12 +130,15 @@ export class FilesDir {
     const refuse = (rule: string, why: string) => new ToolError('not_allowed', rule, `${p} ${why}`);
     if (!local(p))
       throw refuse('network-path', "is a network or device path, which can lead into the daemon's data dir");
-    if (/\.details$/i.test(p)) throw refuse('secret-file', "is a details file: it holds the colony's secrets");
+    if (/\.ticket$/i.test(p)) throw refuse('secret-file', "is a ticket file: it holds the ticket's secret");
     const data = realPath(this.dataDir);
     const own = realPath(this.dir);
     const exempt = inside(own, data) && !inside(data, own) && inside(p, own);
     if (inside(p, data) && !exempt)
-      throw refuse('secret-file', "is in the daemon's data dir, which holds the member's key and the colony's secrets");
+      throw refuse(
+        'secret-file',
+        "is in the daemon's data dir, which holds the member's keys and the daemon's access token",
+      );
     let st: fs.Stats;
     try {
       st = fs.statSync(p);

@@ -79,9 +79,13 @@ async function refused(fake: Fake): Promise<string> {
 
 const versions = (v: string) => ({ daemon: v, sdk: v, protocol: `bitbreak/${v.split('.').slice(0, 2).join('.')}` });
 
+/** The version line after this server's, which a newer daemon is of. */
+const [major, minor] = LINE.split('.').map(Number);
+const NEXT = `${major}.${minor + 1}`;
+
 describe('the server refuses a daemon of another version line', () => {
   for (const [version, line, upgrade] of [
-    ['0.4.0', '0.4', 'bitbreak-mcp'],
+    [`${NEXT}.0`, NEXT, 'bitbreak-mcp'],
     ['0.1.1', '0.1', 'the daemon'],
   ])
     test(`a ${version} daemon: the server says to upgrade ${upgrade}`, { timeout: 60000 }, async () => {

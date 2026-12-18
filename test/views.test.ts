@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { ResultJson } from '@bitbreak/daemon';
-import type { DeliveryView, NeedsView, TaskView, VersionView } from '@bitbreak/sdk';
+import type { ColonyView, DeliveryView, MemberInfo, NeedsView, TaskView, VersionView } from '@bitbreak/sdk';
 import { marked, type Readers } from '../src/third-party.js';
 import * as views from '../src/views.js';
 
@@ -168,13 +168,87 @@ describe('views', () => {
     assert.equal(own.text, '# Essays\n\nWe write essays.');
   });
 
+  test('the colony shows admitted keys and roles, and open invitations without their tickets', () => {
+    const member = (key: string, o: Partial<MemberInfo> = {}) =>
+      ({ key, name: null, founding: false, role: null, inviter: ADA, until: null, ...o }) as MemberInfo;
+    const invitation = (hash: string, o: object = {}) => ({
+      hash,
+      by: ADA,
+      as: 'member' as const,
+      role: 'reviewer',
+      ticket: 'TICKET-PUBLIC-KEY',
+      uses: 1,
+      expires: Date.UTC(2026, 11, 20),
+      approval: 'manual' as const,
+      until: null,
+      admissions: [] as string[],
+      revoked: null,
+      ts: 1,
+      ...o,
+    });
+    const c = {
+      name: 'essays',
+      state: 'active',
+      founder: ADA,
+      protocol: 'bitbreak/0.4',
+      private: true,
+      charter: null,
+      rules: {},
+      roles: { reviewer: [ADA, ME] },
+      members: [member(ADA, { founding: true, inviter: null }), member(ME, { name: 'Me', role: 'reviewer' })],
+      admitted: [member(BEA, { role: 'reviewer', until: Date.UTC(2026, 11, 31) })],
+      foundingMembers: [ADA],
+      formerMembers: [],
+      documents: [],
+      invitations: [
+        invitation('zdpuOpen'),
+        invitation('zdpuUsed', { admissions: ['zdpuAdmit'] }),
+        invitation('zdpuRevoked', { revoked: 'zdpuUninvite' }),
+      ],
+      closure: null,
+    } as unknown as ColonyView;
+    const v = views.colonyView(c, ME);
+    assert.deepEqual(v.you, { key: ME, member: true, founding: false, name: 'Me', roles: ['reviewer'] });
+    assert.equal(v.colony.private, true);
+    assert.equal('encrypted' in v.colony, false);
+    assert.deepEqual(v.colony.admitted, [
+      { key: BEA, name: null, inviter: ADA, role: 'reviewer', until: '2026-12-31T00:00:00.000Z' },
+    ]);
+    assert.deepEqual(v.colony.invitations, [
+      {
+        id: 'zdpuOpen',
+        by: ADA,
+        as: 'member',
+        role: 'reviewer',
+        uses: 1,
+        used: 0,
+        expires: '2026-12-20T00:00:00.000Z',
+        approval: 'manual',
+        until: null,
+      },
+    ]);
+    assert.ok(!JSON.stringify(v).includes('TICKET-PUBLIC-KEY'), 'no ticket key in the view');
+  });
+
   test('what needs the member wraps the tasks it may claim and the tasks it judges', () => {
     const n: NeedsView & { cursor: string } = {
       key: ME,
       tasks: [task({ to: ME })],
       verdicts: [{ task: task({ id: 'zdpuTask2' }), delivery: delivery('d2', BEA, null) }],
       signatures: [version()],
-      invitation: null,
+      admission: { hash: 'zdpuAdmit', invitation: 'zdpuInvite', by: ADA, as: 'member', role: null },
+      admissions: [
+        {
+          id: '3f9c0a1b2c4d',
+          invitation: 'zdpuOther',
+          key: BEA,
+          peer: '12D3',
+          name: null,
+          as: 'member',
+          role: null,
+          at: 1,
+        },
+      ],
       cursor: 'abc',
     };
     const v = marked(readers, (m) => views.needsView(m, n));
@@ -182,6 +256,8 @@ describe('views', () => {
     assert.ok(isBlock(v.verdicts[0].task.instructions, ada));
     assert.equal(v.verdicts[0].delivery.by, BEA);
     assert.equal('text' in v.signatures[0], false, 'a signature request names the version; its text is read in full');
+    assert.deepEqual(v.admission, { id: 'zdpuAdmit', invitation: 'zdpuInvite', by: ADA, as: 'member', role: null });
+    assert.equal('admissions' in v, false, "approving admission requests is the operator's");
     assert.equal(v.cursor, 'abc');
   });
 

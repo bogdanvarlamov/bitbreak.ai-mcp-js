@@ -1,27 +1,24 @@
 // An agent acts as a member through the MCP server, against real daemons (9.1, 9.2). Two daemons run
 // in this process on loopback: the founder's, which the test drives through the Daemon Client as the
-// other member, and the agent's member's, which the built server uses. The operators found and open
-// the colony through their daemons, since the server offers neither. The agent, connected over stdio
-// with the MCP SDK's client, then works through tool calls only: it reads its invitation and joins,
-// signs the charter the founder proposed into force, judges the founder's delivery on a task it
-// posted, claims and delivers the task the founder addressed to it, redoes it once it is sent back,
-// writes a record, and invites a key. The founder's content reaches the agent in third-party blocks
-// that name the founder and its roles, and no tool output or resource holds the colony's network
-// key, its password or a daemon's access token.
+// other member, and the agent's member's, which the built server uses. The operators found a private
+// colony and redeem a ticket through their daemons, since the server does neither. The agent,
+// connected over stdio with the MCP SDK's client, then works through tool calls only: it reads its
+// admission and joins, signs the charter the founder proposed into force, judges the founder's
+// delivery on a task it posted, claims and delivers the task the founder addressed to it, redoes it
+// once it is sent back, writes a record, and invites a new member with a ticket file. The founder's content reaches the
+// agent in third-party blocks that name the founder and its roles, and no tool output or resource
+// holds a ticket, a ticket's secret or a daemon's access token.
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { DaemonClient, startDaemon, type RunningDaemon } from '@bitbreak/daemon';
-import { parseColonyDetails } from '@bitbreak/sdk';
+import { parseTicket } from '@bitbreak/sdk';
 import { CLI, testConfig, tmpDir, until } from './helpers.js';
 
 const T = { timeout: 180000 };
-
-const PASSWORD = 'words we share';
 
 /** A charter whose rules make `editor` the colony's editor. */
 const charterText = (editor: string) =>
@@ -48,7 +45,8 @@ describe('an agent acts as a member through the MCP server, against real daemons
   let f: RunningDaemon; // the founder's daemon: the other member, driven through the Daemon Client
   let a: RunningDaemon; // the daemon of the member the agent acts as, which the server uses
   let founder: DaemonClient;
-  let networkKey: string;
+  /** The ticket the founder gave the agent's member, and the one the agent made: secrets both. */
+  const tickets: string[] = [];
   let agent: Client;
   let serverLog = '';
   /** The task the agent posts, whose accepted result is an input of the task the founder posts. */
@@ -63,16 +61,11 @@ describe('an agent acts as a member through the MCP server, against real daemons
       startDaemon(testConfig(path.join(dir, 'a'), 'a')),
     ]);
     founder = new DaemonClient({ dataDir: f.dataDir });
-    const founded = await founder.found({
-      name: 'essays',
-      private: true,
-      password: PASSWORD,
-      detailsFile: path.join(dir, 'essays.details'),
-    });
-    networkKey = parseColonyDetails(fs.readFileSync(founded.detailsFile!, 'utf8')).networkKey!;
-    assert.match(networkKey, /^[0-9a-f]{64}$/, 'a private colony has a network key');
-    const invited = await founder.invite(a.node.key, { detailsFile: path.join(dir, 'agent.details') });
-    await new DaemonClient({ dataDir: a.dataDir }).open({ detailsFile: invited.detailsFile });
+    const { colony } = await founder.found({ name: 'essays', private: true });
+    assert.equal(colony.private, true);
+    const invited = await founder.invite({ approval: 'auto', ticketFile: path.join(dir, 'agent.ticket') });
+    tickets.push(fs.readFileSync(invited.ticketFile!, 'utf8').trim());
+    await new DaemonClient({ dataDir: a.dataDir }).open({ ticketFile: invited.ticketFile });
 
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -125,11 +118,18 @@ describe('an agent acts as a member through the MCP server, against real daemons
   const current = (task: string, delivery: string) =>
     until(async () => (await founder.task(task)).current === delivery, 30000, `the founder to see ${delivery}`);
 
-  test('the agent reads its invitation, and joins as a founding member', T, async () => {
+  test('the agent reads its admission, and joins as a founding member', T, async () => {
     const { you, colony } = await tool('bitbreak_colony');
-    assert.deepEqual([you.key, you.member, colony.state], [a.node.key, false, 'founding']);
-    const { invitation } = await needsUntil((n) => n.invitation, 'the invitation');
-    assert.deepEqual([invitation.by, invitation.key, invitation.as], [f.node.key, a.node.key, 'founding']);
+    assert.deepEqual([you.key, you.member, colony.state, colony.private], [a.node.key, false, 'founding', true]);
+    assert.ok(!('encrypted' in colony), 'private means encrypted: the view has no flag for it');
+    assert.deepEqual(
+      colony.admitted.map((x: any) => [x.key, x.inviter]),
+      [[a.node.key, f.node.key]],
+      'the colony lists the admitted key',
+    );
+    const needs = await needsUntil((n) => n.admission, 'the admission');
+    assert.deepEqual([needs.admission.by, needs.admission.as], [f.node.key, 'founding']);
+    assert.ok(!('invitation' in needs) && !('admissions' in needs), "admission requests are the operator's");
     await tool('bitbreak_join', { name: 'Agent' });
     const joined = await tool('bitbreak_colony');
     assert.deepEqual([joined.you.member, joined.you.founding, joined.you.name], [true, true, 'Agent']);
@@ -242,24 +242,32 @@ describe('an agent acts as a member through the MCP server, against real daemons
     assert.deepEqual([seen.signer, seen.body], [a.node.key, content]);
   });
 
-  test('the agent invites a key, and gets only the path of the details file', T, async () => {
-    const key = '02' + crypto.randomBytes(32).toString('hex');
-    const invited = await tool('bitbreak_invite', { key });
-    assert.deepEqual(Object.keys(invited).sort(), ['detailsFile', 'invitation'], 'the details go only to the file');
-    assert.equal(invited.detailsFile, path.join(a.dataDir, 'mcp-files', `${key.slice(0, 16)}.details`));
-    const details = parseColonyDetails(fs.readFileSync(invited.detailsFile, 'utf8'));
-    assert.deepEqual([details.networkKey, details.password], [networkKey, PASSWORD], 'the file holds the secrets');
+  test('the agent invites a new member, and gets only the invitation and the path of the ticket file', T, async () => {
+    const invited = await tool('bitbreak_invite', { expires: '2h' });
+    assert.deepEqual(Object.keys(invited).sort(), ['invitation', 'ticketFile'], 'the ticket goes only to the file');
+    assert.equal(path.dirname(invited.ticketFile), path.join(a.dataDir, 'mcp-files'));
+    assert.match(path.basename(invited.ticketFile), /^ticket-\d{8}T\d{9}Z-[0-9a-f]{8}\.ticket$/);
+    const text = fs.readFileSync(invited.ticketFile, 'utf8').trim();
+    tickets.push(text);
+    const ticket = parseTicket(text);
+    assert.deepEqual([ticket.invitation, ticket.private], [invited.invitation, true], 'the file holds the ticket');
+    const { colony } = await tool('bitbreak_colony');
+    const open = colony.invitations.find((i: any) => i.id === invited.invitation);
+    assert.deepEqual([open.by, open.as, open.approval, open.used], [a.node.key, 'member', 'manual', 0]);
+    const hours = (Date.parse(open.expires) - Date.now()) / 3600000;
+    assert.ok(hours > 1.9 && hours <= 2, `the ticket expires in 2 h, not ${hours} h`);
   });
 
-  test("no tool output or resource holds the network key, the password or a daemon's access token", async () => {
-    const secrets = {
-      'the network key': networkKey,
-      'the password': PASSWORD,
+  test("no tool output or resource holds a ticket, a ticket's secret or a daemon's access token", async () => {
+    assert.equal(tickets.length, 2);
+    const secrets: Record<string, string> = {
+      ...Object.fromEntries(tickets.map((t, i) => [`ticket ${i}`, t])),
+      ...Object.fromEntries(tickets.map((t, i) => [`the secret of ticket ${i}`, parseTicket(t).secret])),
       "the agent's daemon's access token": a.token,
       "the founder's daemon's access token": f.token,
     };
     // The scan covers the instructions, every tool output, among them the invitation's, and both resources.
-    for (const part of ['BitBreak member card', '"detailsFile"', 'bitbreak://charter', 'bitbreak://ontology'])
+    for (const part of ['BitBreak member card', '"ticketFile"', 'bitbreak://charter', 'bitbreak://ontology'])
       assert.ok(
         outputs.some((o) => o.includes(part)),
         `no output holds ${part}`,

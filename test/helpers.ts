@@ -28,7 +28,7 @@ export function testConfig(dataDir: string, label: string): DaemonConfig {
   return {
     node: {
       dataDir,
-      network: { mdns: false, tcpPort: 0, wsPort: 0, listenHost: '127.0.0.1' },
+      network: { mdns: false, tcpPort: 0, wsPort: 0, admitTcpPort: 0, admitWsPort: 0, listenHost: '127.0.0.1' },
       logger: testLogger(label),
     },
     control: { port: 0 },

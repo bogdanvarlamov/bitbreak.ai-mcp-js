@@ -49,11 +49,24 @@ describe('tool errors', () => {
     );
   });
 
-  test("without a colony, the agent learns that founding and opening are the operator's, with the CLI", () => {
+  test("without a colony, the agent learns that founding and redeeming a ticket are the operator's, with the CLI", () => {
     const text = errorText(new DaemonClientError('no_colony', 'this node holds no colony yet', { rule: 'no-colony' }));
     assert.ok(text.endsWith(NO_COLONY));
-    assert.match(NO_COLONY, /bitbreak found <name> --details <file>/);
-    assert.match(NO_COLONY, /bitbreak open <details file>/);
+    assert.match(NO_COLONY, /bitbreak found <name> \[--private\]/);
+    assert.match(NO_COLONY, /bitbreak open <ticket file>/);
+    assert.doesNotMatch(NO_COLONY, /password|details|network key/);
+  });
+
+  test('membership and content-key refusals say what to do next', () => {
+    assert.match(
+      errorText(new DaemonClientError('no_content_key', 'no content key', { rule: 'no-content-key' })),
+      /\nThis node has no content key for that epoch yet: a keyholder must be online/,
+    );
+    assert.match(nextStep('not_allowed', 'not-admitted'), /bitbreak open <ticket file>/);
+    assert.match(nextStep('not_allowed', 'removed'), /removed from the colony/);
+    assert.match(nextStep('wrong_state', 'admission-pending'), /approve/);
+    assert.equal(nextStep('wrong_password', null), 'Ask your operator if it keeps happening.', 'no password hint');
+    assert.equal(nextStep('not_allowed', 'not-invited'), nextStep('not_allowed', null), 'no not-invited hint');
   });
 
   test('a rule can say more than its code', () => {
